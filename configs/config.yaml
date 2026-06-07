@@ -1,0 +1,111 @@
+# ============================================================================
+# Cataract vs Normal — Configuration
+# All hyperparameters, paths and architecture toggles live here.
+# ============================================================================
+
+project:
+  name: "cataract_detection"
+  seed: 42
+  device: "auto"          # "auto" | "cuda" | "cpu"
+
+# ----------------------------------------------------------------------------
+# Data
+# ----------------------------------------------------------------------------
+data:
+  raw_dir: "data/raw"                 # contains cataract/ and normal/
+  processed_dir: "data/processed"     # train/ val/ test/ created by split
+  class_names: ["normal", "cataract"] # index 0 -> normal, 1 -> cataract
+  image_size: 224
+  channels: 3
+  val_split: 0.15
+  test_split: 0.15
+  num_workers: 4
+  # Cache for precomputed classical-CV vectors (keyed by image path hash)
+  cache_classical: true
+  cache_dir: "outputs/.classical_cache"
+
+# ----------------------------------------------------------------------------
+# Preprocessing / Augmentation (albumentations)
+# ----------------------------------------------------------------------------
+augmentation:
+  use_clahe: true
+  clahe_clip_limit: 2.0
+  rotation_limit: 20
+  hflip_prob: 0.5
+  vflip_prob: 0.2
+  brightness_contrast_prob: 0.3
+  # ImageNet normalization (backbones are pretrained on ImageNet)
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+
+# ----------------------------------------------------------------------------
+# Classical CV stream
+# ----------------------------------------------------------------------------
+classical_cv:
+  sift_nfeatures: 128          # max keypoints kept per image
+  sift_descriptor_dim: 128     # SIFT descriptor length (fixed by OpenCV)
+  sift_aggregation: "vlad"     # "vlad" | "mean"
+  vlad_clusters: 8             # codebook size for VLAD aggregation
+  glcm_distances: [1, 2]
+  glcm_angles: [0, 45, 90, 135]   # degrees, converted to radians internally
+  glcm_levels: 64
+  glcm_props: ["contrast", "dissimilarity", "homogeneity", "energy", "correlation"]
+
+# ----------------------------------------------------------------------------
+# Model architecture
+# ----------------------------------------------------------------------------
+model:
+  # Stream 1 — multi-scale parallel convs
+  multi_scale:
+    out_channels_per_branch: 32   # each of 3x3/5x5/7x7 branch
+    project_to_rgb: 3             # 1x1 conv projects concat -> 3ch for pretrained backbones
+
+  # Backbone
+  backbone:
+    mobilenet_pretrained: true
+    swin_model: "swin_tiny_patch4_window7_224"
+    swin_pretrained: true
+    merge: "concat"               # "concat" | "add"
+    freeze: false                 # freeze toggle for backbone weights
+
+  # GAIN fusion
+  gain:
+    classical_proj_channels: 64   # projected classical feature channels at backbone spatial size
+    fusion_channels: 256          # 1x1 conv fusion output channels
+
+  head:
+    num_classes: 2
+    dropout: 0.4
+
+# ----------------------------------------------------------------------------
+# Training
+# ----------------------------------------------------------------------------
+training:
+  batch_size: 16
+  epochs: 50
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  loss: "cross_entropy"          # "cross_entropy" | "focal"
+  focal_gamma: 2.0
+  focal_alpha: 0.25
+  label_smoothing: 0.05
+  scheduler:
+    name: "cosine"               # CosineAnnealingLR
+    t_max: 50                    # usually == epochs
+    eta_min: 0.000001
+  early_stopping:
+    enabled: true
+    patience: 8
+    min_delta: 0.0001
+    monitor: "val_auc"           # "val_loss" | "val_acc" | "val_auc"
+    mode: "max"                  # min for loss, max for acc/auc
+
+# ----------------------------------------------------------------------------
+# Output paths
+# ----------------------------------------------------------------------------
+output:
+  checkpoint_dir: "outputs/checkpoints"
+  log_dir: "outputs/logs"
+  results_dir: "outputs/results"
+  best_model_name: "best_model.pth"
+  last_model_name: "last_model.pth"
