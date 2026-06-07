@@ -1,0 +1,22 @@
+# Core deep learning
+torch>=2.1.0
+torchvision>=0.16.0
+timm>=0.9.12          # MobileNetV3 + Swin Transformer backbones
+
+# Classical computer vision
+opencv-contrib-python>=4.8.0   # SIFT keypoints
+scikit-image>=0.21.0           # GLCM texture features
+
+# Data / numerics
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.3.0            # metrics, train/val split, scaling
+Pillow>=10.0.0
+
+# Visualisation & reporting
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Utilities
+tqdm>=4.66.0
+PyYAML>=6.0

@@ -1,0 +1,47 @@
+# GPU (CUDA) installation for PyTorch.
+#
+# The default `pip install -r requirements.txt` gives you a CPU-only PyTorch.
+# For an NVIDIA GPU, install the CUDA build of torch/torchvision FIRST, then the
+# rest of the requirements.
+#
+# --------------------------------------------------------------------------- #
+# STEP 1 — install CUDA-enabled PyTorch from the official index.
+# Pick the line that matches your installed CUDA driver (check with `nvidia-smi`,
+# top-right "CUDA Version"). You do NOT need a separate CUDA toolkit install;
+# the wheels bundle the runtime.
+#
+#   CUDA 12.1:
+#     pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+#
+#   CUDA 11.8:
+#     pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+#
+#   (Always confirm the current command at https://pytorch.org/get-started/locally/)
+#
+# --------------------------------------------------------------------------- #
+# STEP 2 — install everything else (these are CPU/GPU-agnostic):
+#
+#     pip install -r requirements-gpu.txt
+#
+# --------------------------------------------------------------------------- #
+# STEP 3 — verify the GPU is visible:
+#
+#     python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'no gpu')"
+#
+# If it prints `True` and your GPU name, training will use the GPU automatically.
+# --------------------------------------------------------------------------- #
+
+# NOTE: torch / torchvision are installed in STEP 1 above (from the CUDA index),
+# so they are intentionally NOT listed here to avoid pip pulling the CPU build.
+
+timm>=0.9.12
+opencv-contrib-python>=4.8.0
+scikit-image>=0.21.0
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+Pillow>=10.0.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+tqdm>=4.66.0
+PyYAML>=6.0

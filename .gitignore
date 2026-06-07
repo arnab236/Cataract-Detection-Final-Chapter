@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Data & feature cache (keep folder structure, ignore contents)
+data/**/.feat_cache/
+data/binary/train/**/*.jpg
+data/binary/val/**/*.jpg
+data/binary/test/**/*.jpg
+data/severity/**/*.jpg
+
+# Outputs
+outputs/models/*.pt
+outputs/results/*
+outputs/figures/*
+outputs/logs/*
+
+# OS
+.DS_Store
+Thumbs.db
