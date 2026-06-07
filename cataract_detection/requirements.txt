@@ -1,0 +1,27 @@
+# Core deep learning
+torch==2.2.2
+torchvision==0.17.2
+timm==0.9.16
+
+# Classical CV
+opencv-contrib-python==4.9.0.80
+scikit-image==0.22.0
+
+# Data / augmentation
+albumentations==1.4.2
+numpy==1.26.4
+pillow==10.3.0
+
+# Metrics & ML utils
+scikit-learn==1.4.2
+
+# Config / IO
+pyyaml==6.0.1
+tqdm==4.66.2
+
+# Visualization
+matplotlib==3.8.4
+seaborn==0.13.2
+
+# Notebook (EDA)
+jupyter==1.0.0
