@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MS-GAIN — Cataract Detection Architecture</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0b0e14; --bg2: #111520; --bg3: #161c28;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0; --muted: #6b7280;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 40px 20px 60px; }
+  header { text-align: center; margin-bottom: 48px; }
+  header h1 { font-size: 26px; font-weight: 600; letter-spacing: 0.01em; color: #f1f5f9; margin-bottom: 8px; }
+  header p { font-size: 13px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .section { max-width: 960px; margin: 0 auto 48px; }
+  .section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; padding-left: 4px; display: flex; align-items: center; gap: 10px; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 32px 24px 24px; overflow-x: auto; }
+  svg { display: block; min-width: 700px; width: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 22px; justify-content: center; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #94a3b8; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .note-box { max-width: 960px; margin: 0 auto 48px; background: var(--bg3); border: 1px solid rgba(186,117,23,0.25); border-radius: 12px; padding: 20px 24px; }
+  .note-box h3 { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #FAC775; margin-bottom: 12px; }
+  .note-box ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .note-box li { font-size: 13px; color: #94a3b8; line-height: 1.65; padding-left: 16px; position: relative; }
+  .note-box li::before { content: '→'; position: absolute; left: 0; color: #BA7517; }
+  .note-box li strong { color: #e2c97a; font-weight: 500; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); padding-top: 16px; border-top: 1px solid var(--border); max-width: 960px; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MS-GAIN: Multi-Stream Guided Attention Inference Network</h1>
+  <p>Novel hybrid architecture &middot; Cataract vs. Normal classification</p>
+</header>
+
+<!-- DIAGRAM 1: OVERVIEW -->
+<div class="section">
+  <div class="section-label">Architecture overview &mdash; three-stream pipeline</div>
+  <div class="card">
+    <svg viewBox="0 0 900 740" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#4b5563" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="at" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1D9E75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#378ADD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="ac" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#D85A30" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#7F77DD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#EF9F27" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      </defs>
+
+      <!-- INPUT -->
+      <rect x="350" y="20" width="200" height="52" rx="8" fill="#1e2433" stroke="#334155" stroke-width="0.8"/>
+      <text x="450" y="42" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="600" font-family="Segoe UI,sans-serif">Input image</text>
+      <text x="450" y="62" text-anchor="middle" fill="#64748b" font-size="11" font-family="Segoe UI,sans-serif">224 × 224 × 3</text>
+
+      <!-- fan out -->
+      <path d="M450 72 L450 92 L140 92 L140 112" fill="none" stroke="#1D9E75" stroke-width="1" marker-end="url(#at)"/>
+      <path d="M450 72 L450 112" fill="none" stroke="#378ADD" stroke-width="1" marker-end="url(#ab)"/>
+      <path d="M450 72 L450 92 L760 92 L760 112" fill="none" stroke="#D85A30" stroke-width="1" marker-end="url(#ac)"/>
+
+      <text x="140" y="109" text-anchor="middle" fill="#1D9E75" font-size="10" font-weight="600" font-family="Segoe UI,sans-serif">STREAM A</text>
+      <text x="450" y="109" text-anchor="middle" fill="#378ADD" font-size="10" font-weight="600" font-family="Segoe UI,sans-serif">STREAM B</text>
+      <text x="760" y="109" text-anchor="middle" fill="#D85A30" font-size="10" font-weight="600" font-family="Segoe UI,sans-serif">STREAM C</text>
+
+      <!-- STREAM A -->
+      <rect x="64" y="118" width="152" height="48" rx="8" fill="#0d2926" stroke="#0F6E56" stroke-width="0.8"/>
+      <text x="140" y="138" text-anchor="middle" fill="#9FE1CB" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">3×3 Conv + BN + ReLU</text>
+      <text x="140" y="156" text-anchor="middle" fill="#5DCAA5" font-size="10" font-family="Segoe UI,sans-serif">Fine texture features</text>
+
+      <rect x="64" y="178" width="152" height="48" rx="8" fill="#0d2926" stroke="#0F6E56" stroke-width="0.8"/>
+      <text x="140" y="198" text-anchor="middle" fill="#9FE1CB" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">5×5 Conv + BN + ReLU</text>
+      <text x="140" y="216" text-anchor="middle" fill="#5DCAA5" font-size="10" font-family="Segoe UI,sans-serif">Mid-scale lens opacity</text>
+
+      <rect x="64" y="238" width="152" height="48" rx="8" fill="#0d2926" stroke="#0F6E56" stroke-width="0.8"/>
+      <text x="140" y="258" text-anchor="middle" fill="#9FE1CB" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">7×7 Conv + BN + ReLU</text>
+      <text x="140" y="276" text-anchor="middle" fill="#5DCAA5" font-size="10" font-family="Segoe UI,sans-serif">Global haze capture</text>
+
+      <!-- bracket -->
+      <line x1="216" y1="142" x2="228" y2="142" stroke="#0F6E56" stroke-width="0.8"/>
+      <line x1="216" y1="202" x2="228" y2="202" stroke="#0F6E56" stroke-width="0.8"/>
+      <line x1="216" y1="262" x2="228" y2="262" stroke="#0F6E56" stroke-width="0.8"/>
+      <line x1="228" y1="142" x2="228" y2="262" stroke="#0F6E56" stroke-width="0.8"/>
+      <line x1="228" y1="202" x2="244" y2="202" stroke="#0F6E56" stroke-width="1" marker-end="url(#at)"/>
+
+      <!-- Concat A -->
+      <rect x="244" y="178" width="90" height="48" rx="8" fill="#1a1040" stroke="#534AB7" stroke-width="0.8"/>
+      <text x="289" y="198" text-anchor="middle" fill="#CECBF6" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">Concat</text>
+      <text x="289" y="216" text-anchor="middle" fill="#AFA9EC" font-size="10" font-family="Segoe UI,sans-serif">3 scales</text>
+
+      <!-- Concat → Feature Adapter (route around MobileNet box) -->
+      <path d="M334 202 L352 202 L352 304 L406 304" fill="none" stroke="#534AB7" stroke-width="1" marker-end="url(#ap)"/>
+
+      <!-- STREAM B -->
+      <rect x="374" y="118" width="152" height="48" rx="8" fill="#061528" stroke="#185FA5" stroke-width="0.8"/>
+      <text x="450" y="138" text-anchor="middle" fill="#B5D4F4" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">MobileNetV3-Large</text>
+      <text x="450" y="156" text-anchor="middle" fill="#85B7EB" font-size="10" font-family="Segoe UI,sans-serif">Inverted residual blocks</text>
+
+      <line x1="450" y1="166" x2="450" y2="274" stroke="#378ADD" stroke-width="1" marker-end="url(#ab)"/>
+
+      <!-- Feature Adapter (dashed = novel adapter) -->
+      <rect x="374" y="278" width="152" height="48" rx="8" fill="#1a1040" stroke="#534AB7" stroke-width="0.8" stroke-dasharray="5 3"/>
+      <text x="450" y="298" text-anchor="middle" fill="#CECBF6" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">Feature adapter</text>
+      <text x="450" y="316" text-anchor="middle" fill="#AFA9EC" font-size="10" font-family="Segoe UI,sans-serif">1×1 Conv + residual add</text>
+
+      <line x1="450" y1="326" x2="450" y2="370" stroke="#534AB7" stroke-width="1" marker-end="url(#ap)"/>
+
+      <!-- Swin -->
+      <rect x="374" y="374" width="152" height="48" rx="8" fill="#061528" stroke="#185FA5" stroke-width="0.8"/>
+      <text x="450" y="394" text-anchor="middle" fill="#B5D4F4" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">Swin Transformer</text>
+      <text x="450" y="412" text-anchor="middle" fill="#85B7EB" font-size="10" font-family="Segoe UI,sans-serif">Shifted window attention</text>
+
+      <!-- STREAM C -->
+      <rect x="684" y="118" width="152" height="48" rx="8" fill="#1c0e08" stroke="#993C1D" stroke-width="0.8"/>
+      <text x="760" y="138" text-anchor="middle" fill="#F5C4B3" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">SuperPoint detector</text>
+      <text x="760" y="156" text-anchor="middle" fill="#F0997B" font-size="10" font-family="Segoe UI,sans-serif">Learned keypoints (e2e)</text>
+
+      <line x1="760" y1="166" x2="760" y2="196" stroke="#D85A30" stroke-width="1" marker-end="url(#ac)"/>
+
+      <rect x="684" y="200" width="152" height="48" rx="8" fill="#1c0e08" stroke="#993C1D" stroke-width="0.8"/>
+      <text x="760" y="220" text-anchor="middle" fill="#F5C4B3" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">GLCM texture</text>
+      <text x="760" y="238" text-anchor="middle" fill="#F0997B" font-size="10" font-family="Segoe UI,sans-serif">Contrast · entropy · energy</text>
+
+      <line x1="760" y1="248" x2="760" y2="278" stroke="#D85A30" stroke-width="1" marker-end="url(#ac)"/>
+
+      <!-- FC Projection (dashed) -->
+      <rect x="684" y="282" width="152" height="48" rx="8" fill="#1a1040" stroke="#534AB7" stroke-width="0.8" stroke-dasharray="5 3"/>
+      <text x="760" y="302" text-anchor="middle" fill="#CECBF6" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">FC + reshape</text>
+      <text x="760" y="320" text-anchor="middle" fill="#AFA9EC" font-size="10" font-family="Segoe UI,sans-serif">64-dim → 7×7×C map</text>
+
+      <!-- FC Proj to GAIN, route around Swin box -->
+      <path d="M760 330 L760 398 L570 398" fill="none" stroke="#534AB7" stroke-width="1" marker-end="url(#ap)"/>
+
+      <!-- GAIN BLOCK -->
+      <rect x="256" y="454" width="388" height="136" rx="12" fill="none" stroke="#EF9F27" stroke-width="1.2" stroke-dasharray="6 4"/>
+      <text x="450" y="448" text-anchor="middle" fill="#EF9F27" font-size="10" font-weight="600" font-family="Segoe UI,sans-serif" letter-spacing="1">GAIN — GUIDED ATTENTION INFERENCE NETWORK</text>
+
+      <!-- Swin → GAIN -->
+      <line x1="450" y1="422" x2="450" y2="468" stroke="#378ADD" stroke-width="1" marker-end="url(#ab)"/>
+
+      <!-- CBAM -->
+      <rect x="266" y="468" width="152" height="48" rx="8" fill="#1a1200" stroke="#854F0B" stroke-width="0.8"/>
+      <text x="342" y="488" text-anchor="middle" fill="#FAC775" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">CBAM spatial gate</text>
+      <text x="342" y="506" text-anchor="middle" fill="#EF9F27" font-size="10" font-family="Segoe UI,sans-serif">Lens-region mask</text>
+
+      <line x1="418" y1="492" x2="474" y2="492" stroke="#EF9F27" stroke-width="1" marker-end="url(#aa)"/>
+
+      <!-- 1x1 Fusion -->
+      <rect x="474" y="468" width="158" height="48" rx="8" fill="#1a1200" stroke="#854F0B" stroke-width="0.8"/>
+      <text x="553" y="488" text-anchor="middle" fill="#FAC775" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">1×1 Conv fusion</text>
+      <text x="553" y="506" text-anchor="middle" fill="#EF9F27" font-size="10" font-family="Segoe UI,sans-serif">Channel reduction</text>
+
+      <!-- converge to weighted sum -->
+      <path d="M342 516 L342 536 L450 536 L450 548" fill="none" stroke="#EF9F27" stroke-width="0.8" marker-end="url(#aa)"/>
+      <path d="M553 516 L553 536 L450 536" fill="none" stroke="#EF9F27" stroke-width="0.8"/>
+
+      <!-- Sigmoid weighted add -->
+      <rect x="306" y="552" width="288" height="30" rx="7" fill="#1a1200" stroke="#854F0B" stroke-width="0.8"/>
+      <text x="450" y="572" text-anchor="middle" fill="#FAC775" font-size="11" font-weight="600" font-family="Segoe UI,sans-serif">&#945; · deep + (1&#8722;&#945;) · classical · learnable &#945;</text>
+
+      <!-- GAIN → GAP -->
+      <line x1="450" y1="590" x2="450" y2="622" stroke="#EF9F27" stroke-width="1" marker-end="url(#aa)"/>
+
+      <!-- GAP -->
+      <rect x="330" y="626" width="240" height="48" rx="8" fill="#0c1a28" stroke="#185FA5" stroke-width="0.8"/>
+      <text x="450" y="646" text-anchor="middle" fill="#B5D4F4" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">Global average pooling</text>
+      <text x="450" y="664" text-anchor="middle" fill="#85B7EB" font-size="10" font-family="Segoe UI,sans-serif">Spatial → vector</text>
+
+      <line x1="450" y1="674" x2="450" y2="704" stroke="#378ADD" stroke-width="1" marker-end="url(#ab)"/>
+
+      <!-- FC Output -->
+      <rect x="330" y="708" width="240" height="22" rx="7" fill="#0d2926" stroke="#0F6E56" stroke-width="0.8"/>
+      <text x="450" y="723" text-anchor="middle" fill="#9FE1CB" font-size="11" font-weight="600" font-family="Segoe UI,sans-serif">FC + Softmax &#8594; Cataract / Normal</text>
+    </svg>
+
+    <div class="legend">
+      <div class="legend-item"><div class="dot" style="background:#1D9E75"></div>Stream A — multi-scale Conv</div>
+      <div class="legend-item"><div class="dot" style="background:#185FA5"></div>Stream B — MobileNetV3 + Swin</div>
+      <div class="legend-item"><div class="dot" style="background:#D85A30"></div>Stream C — SuperPoint + GLCM</div>
+      <div class="legend-item"><div class="dot" style="background:#EF9F27"></div>GAIN fusion block (novel)</div>
+      <div class="legend-item"><div class="dot" style="background:#534AB7"></div>Alignment / adapter (dashed)</div>
+    </div>
+  </div>
+</div>
+
+<!-- DIAGRAM 2: GAIN DETAIL -->
+<div class="section">
+  <div class="section-label">GAIN block &mdash; internal mechanism</div>
+  <div class="card">
+    <svg viewBox="0 0 900 470" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="d0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#4b5563" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="db" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#378ADD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="dc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#D85A30" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="da" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#EF9F27" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="dp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#7F77DD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="dt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1D9E75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      </defs>
+
+      <!-- INPUTS top row -->
+      <rect x="60" y="20" width="200" height="52" rx="8" fill="#061528" stroke="#185FA5" stroke-width="0.8"/>
+      <text x="160" y="40" text-anchor="middle" fill="#B5D4F4" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">Swin output</text>
+      <text x="160" y="58" text-anchor="middle" fill="#85B7EB" font-size="10" font-family="Segoe UI,sans-serif">7 × 7 × 768 feature map</text>
+
+      <rect x="640" y="20" width="200" height="52" rx="8" fill="#1c0e08" stroke="#993C1D" stroke-width="0.8"/>
+      <text x="740" y="40" text-anchor="middle" fill="#F5C4B3" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">Classical projection</text>
+      <text x="740" y="58" text-anchor="middle" fill="#F0997B" font-size="10" font-family="Segoe UI,sans-serif">7 × 7 × 768 spatial map</text>
+
+      <line x1="160" y1="72" x2="160" y2="118" stroke="#378ADD" stroke-width="1" marker-end="url(#db)"/>
+      <line x1="740" y1="72" x2="740" y2="118" stroke="#D85A30" stroke-width="1" marker-end="url(#dc)"/>
+
+      <!-- CBAM left -->
+      <rect x="60" y="122" width="200" height="72" rx="8" fill="#1a1200" stroke="#854F0B" stroke-width="0.8"/>
+      <text x="160" y="146" text-anchor="middle" fill="#FAC775" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">CBAM spatial gate</text>
+      <text x="160" y="164" text-anchor="middle" fill="#EF9F27" font-size="10" font-family="Segoe UI,sans-serif">Avg pool + max pool</text>
+      <text x="160" y="182" text-anchor="middle" fill="#EF9F27" font-size="10" font-family="Segoe UI,sans-serif">7×7 conv → sigmoid mask</text>
+
+      <!-- 1x1 Conv right -->
+      <rect x="640" y="122" width="200" height="72" rx="8" fill="#1a1040" stroke="#534AB7" stroke-width="0.8"/>
+      <text x="740" y="146" text-anchor="middle" fill="#CECBF6" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">1×1 Conv align</text>
+      <text x="740" y="164" text-anchor="middle" fill="#AFA9EC" font-size="10" font-family="Segoe UI,sans-serif">768 → 256 channels</text>
+      <text x="740" y="182" text-anchor="middle" fill="#AFA9EC" font-size="10" font-family="Segoe UI,sans-serif">Match deep feature dim</text>
+
+      <!-- arrows inward to elem multiply -->
+      <line x1="260" y1="158" x2="350" y2="158" stroke="#EF9F27" stroke-width="1" marker-end="url(#da)"/>
+      <line x1="640" y1="158" x2="550" y2="158" stroke="#534AB7" stroke-width="1" marker-end="url(#dp)"/>
+
+      <!-- Element-wise multiply -->
+      <rect x="350" y="122" width="200" height="72" rx="8" fill="#1a1200" stroke="#854F0B" stroke-width="0.8"/>
+      <text x="450" y="146" text-anchor="middle" fill="#FAC775" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">Element-wise multiply</text>
+      <text x="450" y="164" text-anchor="middle" fill="#EF9F27" font-size="10" font-family="Segoe UI,sans-serif">CBAM mask × deep features</text>
+      <text x="450" y="182" text-anchor="middle" fill="#BA7517" font-size="10" font-family="Segoe UI,sans-serif">Suppress non-lens regions</text>
+
+      <!-- paths down to sigmoid fusion -->
+      <path d="M160 194 L160 244 L420 244 L420 264" fill="none" stroke="#EF9F27" stroke-width="1" marker-end="url(#da)"/>
+      <path d="M740 194 L740 244 L480 244 L480 264" fill="none" stroke="#534AB7" stroke-width="1" marker-end="url(#dp)"/>
+
+      <!-- Sigmoid weighted fusion -->
+      <rect x="300" y="268" width="300" height="72" rx="8" fill="#1a1200" stroke="#854F0B" stroke-width="0.8"/>
+      <text x="450" y="292" text-anchor="middle" fill="#FAC775" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">Sigmoid-weighted fusion</text>
+      <text x="450" y="310" text-anchor="middle" fill="#EF9F27" font-size="11" font-family="Segoe UI,sans-serif">out = &#945; · attended_deep</text>
+      <text x="450" y="328" text-anchor="middle" fill="#EF9F27" font-size="11" font-family="Segoe UI,sans-serif">+ (1 &#8722; &#945;) · classical</text>
+
+      <!-- alpha annotation -->
+      <rect x="656" y="278" width="210" height="52" rx="8" fill="#111520" stroke="rgba(255,255,255,0.08)" stroke-width="0.8"/>
+      <text x="761" y="300" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="Segoe UI,sans-serif">&#945; = learnable scalar</text>
+      <text x="761" y="318" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="Segoe UI,sans-serif">trained end-to-end via backprop</text>
+      <line x1="656" y1="304" x2="602" y2="304" stroke="rgba(255,255,255,0.15)" stroke-width="0.8" stroke-dasharray="4 3" marker-end="url(#d0)"/>
+
+      <line x1="450" y1="340" x2="450" y2="378" stroke="#EF9F27" stroke-width="1" marker-end="url(#da)"/>
+
+      <!-- GAP -->
+      <rect x="320" y="382" width="260" height="52" rx="8" fill="#0c1a28" stroke="#185FA5" stroke-width="0.8"/>
+      <text x="450" y="404" text-anchor="middle" fill="#B5D4F4" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">Global average pooling</text>
+      <text x="450" y="422" text-anchor="middle" fill="#85B7EB" font-size="10" font-family="Segoe UI,sans-serif">7×7×256 → 256-dim vector</text>
+
+      <line x1="580" y1="408" x2="624" y2="408" stroke="#378ADD" stroke-width="1" marker-end="url(#db)"/>
+
+      <!-- FC -->
+      <rect x="624" y="382" width="210" height="52" rx="8" fill="#0d2926" stroke="#0F6E56" stroke-width="0.8"/>
+      <text x="729" y="404" text-anchor="middle" fill="#9FE1CB" font-size="12" font-weight="600" font-family="Segoe UI,sans-serif">FC (256→2) + Softmax</text>
+      <text x="729" y="422" text-anchor="middle" fill="#5DCAA5" font-size="10" font-family="Segoe UI,sans-serif">Dropout 0.4 · binary output</text>
+
+      <!-- note at bottom -->
+      <text x="450" y="460" text-anchor="middle" fill="#4b5563" font-size="11" font-family="Segoe UI,sans-serif">Entire pipeline trains end-to-end with a single cross-entropy loss + label smoothing 0.1</text>
+    </svg>
+
+    <div class="legend">
+      <div class="legend-item"><div class="dot" style="background:#185FA5"></div>Deep features (Swin)</div>
+      <div class="legend-item"><div class="dot" style="background:#D85A30"></div>Classical features (GLCM)</div>
+      <div class="legend-item"><div class="dot" style="background:#EF9F27"></div>Attention gating + fusion</div>
+      <div class="legend-item"><div class="dot" style="background:#534AB7"></div>Channel alignment</div>
+      <div class="legend-item"><div class="dot" style="background:#1D9E75"></div>Classification output</div>
+    </div>
+  </div>
+</div>
+
+<!-- NOVELTY CALLOUTS -->
+<div class="note-box">
+  <h3>Novel contributions vs prior work</h3>
+  <ul>
+    <li><strong>Differentiable classical stream</strong> — SuperPoint replaces non-trainable SIFT. GLCM projected to spatial map via FC+reshape, enabling full end-to-end gradient flow through all three streams.</li>
+    <li><strong>Feature adapter block</strong> — 1×1 Conv + residual add resolves dimension mismatch between multi-scale concat (Stream A) and MobileNetV3 maps before Swin ingestion. No prior hybrid paper addresses this correctly.</li>
+    <li><strong>Learnable &#945; fusion</strong> — sigmoid-gated weighted sum where the network learns how much to trust deep vs classical features. No prior cataract detection paper uses this exact formulation.</li>
+    <li><strong>CBAM on lens region</strong> — spatial attention gate suppresses iris, sclera, and background before fusion. Clinically justified: cataracts affect only the crystalline lens, not surrounding tissue.</li>
+  </ul>
+</div>
+
+<footer>MS-GAIN &nbsp;·&nbsp; Multi-Stream Guided Attention Inference Network &nbsp;·&nbsp; Cataract Detection</footer>
+
+</body>
+</html>
